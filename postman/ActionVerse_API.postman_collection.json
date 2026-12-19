@@ -1,0 +1,705 @@
+{
+  "info": {
+    "_postman_id": "a9b4c2d1-6f3e-4b88-9a21-actionverse001",
+    "name": "ActionVerse RESTful API v1",
+    "description": "Koleksi lengkap RESTful API ActionVerse (Platform Katalog Digital & E-Commerce Action Figure 3D Printing) untuk konsumsi Front-End Web (React + Vite) dan Mobile App (Flutter).\n\nAkun Uji Demo Day:\n- Admin: admin@actionverse.id / Admin123!\n- Customer 1: raka@actionverse.id / User123!\n- Customer 2: sinta@actionverse.id / User123!",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000/api/v1",
+      "type": "string"
+    },
+    {
+      "key": "customerToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminToken",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01. Health Check",
+      "item": [
+        {
+          "name": "GET Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/health",
+            "description": "Memeriksa status layanan API, mode media storage (Cloudinary / Local Uploads), dan koneksi database MySQL."
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. Auth",
+      "item": [
+        {
+          "name": "POST Register Customer",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.success && json.data && json.data.token) {",
+                  "  pm.collectionVariables.set('customerToken', json.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Dimas Kolektor\",\n  \"email\": \"dimas@actionverse.id\",\n  \"password\": \"Kolektor123!\",\n  \"phone\": \"081299993333\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/register",
+            "description": "Registrasi akun pelanggan baru (otomatis role CUSTOMER) dan mengembalikan token JWT."
+          }
+        },
+        {
+          "name": "POST Login Customer (Demo Raka)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.success && json.data && json.data.token) {",
+                  "  pm.collectionVariables.set('customerToken', json.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"raka@actionverse.id\",\n  \"password\": \"User123!\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Login sebagai pelanggan Demo Day (raka@actionverse.id) dan otomatis menyimpan token ke {{customerToken}}."
+          }
+        },
+        {
+          "name": "POST Login Admin (Demo Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json && json.success && json.data && json.data.token) {",
+                  "  pm.collectionVariables.set('adminToken', json.data.token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@actionverse.id\",\n  \"password\": \"Admin123!\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login",
+            "description": "Login sebagai Admin Demo Day (admin@actionverse.id) dan otomatis menyimpan token ke {{adminToken}}."
+          }
+        },
+        {
+          "name": "GET Current User (/auth/me)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "url": "{{baseUrl}}/auth/me",
+            "description": "Mengambil profil pengguna yang sedang terautentikasi."
+          }
+        },
+        {
+          "name": "POST Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "url": "{{baseUrl}}/auth/logout",
+            "description": "Konfirmasi logout sesi pengguna."
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. Public Catalog (Guest Mode)",
+      "item": [
+        {
+          "name": "GET All Categories",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/categories",
+            "description": "Mengambil daftar kategori utama (Mecha, Anime, Heroes, Kaiju) beserta jumlah produk aktif per kategori tanpa login."
+          }
+        },
+        {
+          "name": "GET Products Catalog (Search, Filter & Sort)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/products?search=&category=anime&inStock=true&featured=true&sort=newest&page=1&limit=12",
+              "host": ["{{baseUrl}}"],
+              "path": ["products"],
+              "query": [
+                { "key": "search", "value": "", "description": "Kata kunci nama / deskripsi / SKU" },
+                { "key": "category", "value": "anime", "description": "Slug kategori (mecha|anime|heroes|kaiju) atau ID kategori" },
+                { "key": "inStock", "value": "true", "description": "Filter hanya produk dengan stok > 0" },
+                { "key": "featured", "value": "true", "description": "Filter hanya produk unggulan (featured)" },
+                { "key": "sort", "value": "newest", "description": "newest | price_asc | price_desc" },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "12" }
+              ]
+            },
+            "description": "Katalog produk aktif publik tanpa login, mendukung pencarian, filter kategori/stok/featured, pengurutan harga, dan pagination."
+          }
+        },
+        {
+          "name": "GET Product Detail by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/products/1",
+            "description": "Mengambil detail lengkap produk berdasarkan ID numerik beserta semua gambar terurut dan semua varian."
+          }
+        },
+        {
+          "name": "GET Product Detail by Slug",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/products/phainon-honkai-star-rail-eternal-edition-statue",
+            "description": "Mengambil detail lengkap produk berdasarkan slug URL."
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. Wishlist (Customer)",
+      "item": [
+        {
+          "name": "GET User Wishlists",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/wishlists?inStock=true",
+              "host": ["{{baseUrl}}"],
+              "path": ["wishlists"],
+              "query": [
+                { "key": "inStock", "value": "true", "disabled": true, "description": "Aktifkan untuk filter wishlist yang masih tersedia stoknya" }
+              ]
+            },
+            "description": "Mengambil daftar produk favorit pelanggan."
+          }
+        },
+        {
+          "name": "POST Add or Toggle Wishlist",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": 2\n}"
+            },
+            "url": "{{baseUrl}}/wishlists",
+            "description": "Menambahkan atau toggle produk pada wishlist dan mengembalikan status boolean isWishlisted."
+          }
+        },
+        {
+          "name": "DELETE Remove Product from Wishlist",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "url": "{{baseUrl}}/wishlists/2",
+            "description": "Menghapus produk tertentu dari daftar wishlist pelanggan."
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. Cart (Customer)",
+      "item": [
+        {
+          "name": "GET Shopping Cart",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "url": "{{baseUrl}}/cart",
+            "description": "Mengambil daftar item keranjang beserta ringkasan biaya { subtotal, shippingCost: 25000, totalAmount, hasOutOfStockItem }."
+          }
+        },
+        {
+          "name": "POST Add Item to Cart",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": 1,\n  \"variantId\": 2,\n  \"quantity\": 1\n}"
+            },
+            "url": "{{baseUrl}}/cart",
+            "description": "Menambahkan item ke keranjang (mengakumulasi kuantitas jika kombinasi produk & varian sudah ada, dengan validasi stok varian)."
+          }
+        },
+        {
+          "name": "PATCH Update Cart Item Quantity",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 2\n}"
+            },
+            "url": "{{baseUrl}}/cart/1",
+            "description": "Mengubah kuantitas item keranjang (minimal 1 dan tidak boleh melebihi stok varian)."
+          }
+        },
+        {
+          "name": "DELETE Remove Cart Item",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "url": "{{baseUrl}}/cart/1",
+            "description": "Menghapus 1 baris item dari keranjang belanja."
+          }
+        }
+      ]
+    },
+    {
+      "name": "06. Profile & Addresses",
+      "item": [
+        {
+          "name": "PUT Update Profile (JSON)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Raka Pratama\",\n  \"email\": \"raka@actionverse.id\",\n  \"phone\": \"081288881111\"\n}"
+            },
+            "url": "{{baseUrl}}/profile",
+            "description": "Memperbarui profil pengguna (mendukung JSON maupun upload file multipart field 'avatar')."
+          }
+        },
+        {
+          "name": "PUT Update Profile (Multipart Avatar Upload)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "name", "value": "Raka Pratama", "type": "text" },
+                { "key": "phone", "value": "081288881111", "type": "text" },
+                { "key": "avatar", "type": "file", "src": [] }
+              ]
+            },
+            "url": "{{baseUrl}}/profile",
+            "description": "Memperbarui profil sekaligus mengunggah foto avatar."
+          }
+        },
+        {
+          "name": "PUT Change Password",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"oldPassword\": \"User123!\",\n  \"newPassword\": \"User123!\"\n}"
+            },
+            "url": "{{baseUrl}}/profile/password",
+            "description": "Mengganti password akun dengan validasi oldPassword & minimal 8 karakter."
+          }
+        },
+        {
+          "name": "GET User Addresses",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "url": "{{baseUrl}}/addresses",
+            "description": "Mengambil seluruh alamat pengiriman milik pelanggan (alamat default berada di urutan teratas)."
+          }
+        },
+        {
+          "name": "POST Create Address",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"label\": \"Kantor\",\n  \"recipientName\": \"Raka Pratama\",\n  \"phone\": \"081288881111\",\n  \"fullAddress\": \"Jl. Asia Afrika No. 112, Gedung Metro Lt. 5\",\n  \"city\": \"Bandung\",\n  \"postalCode\": \"40261\",\n  \"isDefault\": true\n}"
+            },
+            "url": "{{baseUrl}}/addresses",
+            "description": "Menambahkan alamat baru. Jika isDefault: true, seluruh alamat lain otomatis di-reset menjadi false."
+          }
+        },
+        {
+          "name": "PUT Update Address",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"label\": \"Home Utama\",\n  \"city\": \"Bandung\",\n  \"isDefault\": true\n}"
+            },
+            "url": "{{baseUrl}}/addresses/1",
+            "description": "Mengubah detail alamat atau menjadikannya alamat pengiriman utama."
+          }
+        },
+        {
+          "name": "DELETE Address",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "url": "{{baseUrl}}/addresses/2",
+            "description": "Menghapus alamat pengiriman (otomatis mempromosikan alamat terbaru lain menjadi default jika yang dihapus adalah alamat utama)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "07. Checkout & Orders (Customer)",
+      "item": [
+        {
+          "name": "POST Atomic Checkout",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"addressId\": 1,\n  \"paymentMethod\": \"QRIS\"\n}"
+            },
+            "url": "{{baseUrl}}/orders/checkout",
+            "description": "Memproses simulasi checkout dalam transaksi atomik: validasi stok -> potong stok varian -> buat order (AV-YYYYMMDD-XXX) + snapshot alamat/item -> kosongkan keranjang.\n\nPilihan paymentMethod: QRIS, Transfer Bank BCA, Transfer Bank Mandiri, Transfer Bank BNI, GoPay, DANA."
+          }
+        },
+        {
+          "name": "GET Customer Orders History",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders?page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["orders"],
+              "query": [
+                { "key": "status", "value": "DELIVERED", "disabled": true, "description": "PENDING | PROCESSING | SHIPPED | DELIVERED | CANCELLED" },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" }
+              ]
+            },
+            "description": "Mengambil daftar riwayat pesanan milik pelanggan terurut terbaru."
+          }
+        },
+        {
+          "name": "GET Customer Order Detail",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "url": "{{baseUrl}}/orders/1",
+            "description": "Mengambil detail 1 pesanan milik pelanggan beserta item dan snapshot alamat pengiriman."
+          }
+        },
+        {
+          "name": "PATCH Cancel Customer Order (Auto-Restock)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{customerToken}}" }
+            ],
+            "url": "{{baseUrl}}/orders/1/cancel",
+            "description": "Membatalkan pesanan milik sendiri (HANYA diizinkan jika status masih PENDING) sekaligus mengembalikan stok ke product_variants."
+          }
+        }
+      ]
+    },
+    {
+      "name": "08. Admin Panel (Role: ADMIN)",
+      "item": [
+        {
+          "name": "GET Admin Dashboard Analytics",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": "{{baseUrl}}/admin/dashboard",
+            "description": "Agregasi statistik nyata dari database: ordersCompleted, totalRevenue (IDR), totalCustomers, totalProducts, revenueTrend bulanan/mingguan, dan topProducts."
+          }
+        },
+        {
+          "name": "GET Admin Products (Stocks Filter)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/products?stockFilter=all&search=&page=1&limit=12",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "products"],
+              "query": [
+                { "key": "stockFilter", "value": "all", "description": "all | highest | lowest | out_of_stock" },
+                { "key": "search", "value": "" },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "12" }
+              ]
+            },
+            "description": "Mengambil seluruh produk aktif maupun nonaktif untuk tabel Admin Stocks."
+          }
+        },
+        {
+          "name": "POST Admin Create Product (JSON URLs)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryId\": 1,\n  \"sku\": \"AV-MCH-099\",\n  \"name\": \"Astray Red Frame Tactical Kai 1/100\",\n  \"description\": \"Figur mecha articulated hasil cetak 3D resin ABS-like dengan pedang katana ganda berlapis krom metalik.\",\n  \"basePrice\": 1350000,\n  \"rating\": 4.9,\n  \"isFeatured\": true,\n  \"isActive\": true,\n  \"imageUrls\": [\n    \"https://images.unsplash.com/photo-1589254065878-42c9da997008?auto=format&fit=crop&w=800&q=80\"\n  ],\n  \"variants\": [\n    { \"name\": \"Standard\", \"price\": 1350000, \"stock\": 10 },\n    { \"name\": \"Deluxe\", \"price\": 1850000, \"stock\": 5 }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/admin/products",
+            "description": "Menambahkan produk baru menggunakan payload JSON + array URL gambar dan array varian."
+          }
+        },
+        {
+          "name": "POST Admin Create Product (Multipart Upload)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "categoryId", "value": "2", "type": "text" },
+                { "key": "name", "value": "Elysia Herrscher Crystal Resin Statue", "type": "text" },
+                { "key": "description", "value": "Statue resin 8K edisi kolektor dengan efek kristal transparan.", "type": "text" },
+                { "key": "basePrice", "value": "1200000", "type": "text" },
+                { "key": "isFeatured", "value": "true", "type": "text" },
+                { "key": "variants", "value": "[{\"name\":\"Standard\",\"price\":1200000,\"stock\":8},{\"name\":\"Deluxe\",\"price\":1650000,\"stock\":4}]", "type": "text" },
+                { "key": "images", "type": "file", "src": [] }
+              ]
+            },
+            "url": "{{baseUrl}}/admin/products",
+            "description": "Menambahkan produk baru menggunakan multipart/form-data (upload file gambar ke Cloudinary atau fallback /uploads)."
+          }
+        },
+        {
+          "name": "PUT Admin Update Product",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Phainon Honkai Star Rail Eternal Edition Statue\",\n  \"basePrice\": 1250000,\n  \"isFeatured\": true,\n  \"isActive\": true,\n  \"variants\": [\n    { \"name\": \"Standard\", \"price\": 1250000, \"stock\": 20 },\n    { \"name\": \"Deluxe\", \"price\": 1750000, \"stock\": 12 }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/admin/products/1",
+            "description": "Memperbarui informasi produk, stok/harga varian, gambar, atau status is_active & is_featured."
+          }
+        },
+        {
+          "name": "DELETE Admin Soft-Delete Product",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": "{{baseUrl}}/admin/products/14",
+            "description": "Melakukan soft-delete produk (is_active = false) agar histori transaksi order_items tetap aman."
+          }
+        },
+        {
+          "name": "POST Admin Create Category",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Game Legends\",\n  \"imageUrl\": \"https://images.unsplash.com/photo-1546776310-eef45dd6d63c?auto=format&fit=crop&w=600&q=80\"\n}"
+            },
+            "url": "{{baseUrl}}/admin/categories",
+            "description": "Menambahkan kategori baru."
+          }
+        },
+        {
+          "name": "PUT Admin Update Category",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Game Legends 3D\"\n}"
+            },
+            "url": "{{baseUrl}}/admin/categories/5",
+            "description": "Memperbarui nama, slug, atau gambar kategori."
+          }
+        },
+        {
+          "name": "DELETE Admin Category",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": "{{baseUrl}}/admin/categories/5",
+            "description": "Menghapus kategori yang belum memiliki produk terkait."
+          }
+        },
+        {
+          "name": "GET Admin All Orders",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/orders?search=&page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "orders"],
+              "query": [
+                { "key": "search", "value": "", "description": "Cari nomor order (AV-...) atau nama pelanggan" },
+                { "key": "status", "value": "PROCESSING", "disabled": true },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" }
+              ]
+            },
+            "description": "Mengambil seluruh daftar pesanan pelanggan untuk panel Admin Orders."
+          }
+        },
+        {
+          "name": "GET Admin Order Detail",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": "{{baseUrl}}/admin/orders/1",
+            "description": "Mengambil detail lengkap pesanan pelanggan beserta item dan alamat pengiriman."
+          }
+        },
+        {
+          "name": "PATCH Admin Update Order Status",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"SHIPPED\"\n}"
+            },
+            "url": "{{baseUrl}}/admin/orders/3/status",
+            "description": "Memperbarui status pesanan ke PROCESSING, SHIPPED, DELIVERED, atau CANCELLED (otomatis restock jika dibatalkan dari PENDING/PROCESSING)."
+          }
+        },
+        {
+          "name": "GET Admin Customers List",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/customers?search=&page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "customers"],
+              "query": [
+                { "key": "search", "value": "" },
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" }
+              ]
+            },
+            "description": "Mengambil daftar akun pelanggan (CUSTOMER) beserta total pesanan dan total belanja dalam Rupiah."
+          }
+        }
+      ]
+    }
+  ]
+}
