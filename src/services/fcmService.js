@@ -1,6 +1,6 @@
 const env = require('../config/env');
 
-let adminSdk = null;
+let messagingClient = null;
 let fcmReady = false;
 let initAttempted = false;
 
@@ -18,9 +18,11 @@ const initFirebaseAdmin = () => {
 
   try {
     // eslint-disable-next-line global-require
-    adminSdk = require('firebase-admin');
-    let parsedJson = null;
+    const { initializeApp, getApps, cert } = require('firebase-admin/app');
+    // eslint-disable-next-line global-require
+    const { getMessaging } = require('firebase-admin/messaging');
 
+    let parsedJson = null;
     if (raw.startsWith('{')) {
       parsedJson = JSON.parse(raw);
     } else {
@@ -28,14 +30,15 @@ const initFirebaseAdmin = () => {
       parsedJson = JSON.parse(decoded);
     }
 
-    if (!adminSdk.apps || adminSdk.apps.length === 0) {
-      adminSdk.initializeApp({
-        credential: adminSdk.credential.cert(parsedJson),
+    if (getApps().length === 0) {
+      initializeApp({
+        credential: cert(parsedJson),
       });
     }
 
+    messagingClient = getMessaging();
     fcmReady = true;
-    console.log('[FCM] Firebase Admin SDK berhasil diinisialisasi.');
+    console.log(`[FCM] Firebase Admin SDK berhasil diinisialisasi (${parsedJson.project_id}).`);
     return true;
   } catch (err) {
     console.error('[FCM] Gagal inisialisasi Firebase Admin SDK:', err.message);
@@ -63,12 +66,12 @@ const sendTopicNotification = async ({
   body,
   data = {},
 }) => {
-  if (!initFirebaseAdmin() || !adminSdk) {
+  if (!initFirebaseAdmin() || !messagingClient) {
     return { sent: false, reason: 'FCM_NOT_CONFIGURED' };
   }
 
   try {
-    const messageId = await adminSdk.messaging().send({
+    const messageId = await messagingClient.send({
       topic,
       notification: {
         title: String(title || 'ActionVerse'),
@@ -91,12 +94,12 @@ const sendToToken = async ({ token, title, body, data = {} }) => {
     return { sent: false, reason: 'NO_TOKEN' };
   }
 
-  if (!initFirebaseAdmin() || !adminSdk) {
+  if (!initFirebaseAdmin() || !messagingClient) {
     return { sent: false, reason: 'FCM_NOT_CONFIGURED' };
   }
 
   try {
-    const messageId = await adminSdk.messaging().send({
+    const messageId = await messagingClient.send({
       token: token.trim(),
       notification: {
         title: String(title || 'ActionVerse'),
