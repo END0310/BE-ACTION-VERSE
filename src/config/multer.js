@@ -29,7 +29,7 @@ const STRICT_IMAGE_MIME_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/
 
 const createUploader = (
   subfolder = 'products',
-  { maxSizeMB = 5, allowedMimes = ALLOWED_MIME_TYPES } = {}
+  { maxSizeMB = 1, allowedMimes = ALLOWED_MIME_TYPES } = {}
 ) => {
   const destinationDir = path.join(UPLOADS_ROOT, subfolder);
   ensureDirectoryExists(destinationDir);
@@ -70,18 +70,18 @@ const createUploader = (
   });
 };
 
-const uploadProductImages = createUploader('products', { maxSizeMB: 5 });
+const uploadProductImages = createUploader('products', { maxSizeMB: 1 });
 const uploadAvatarImage = createUploader('avatars', {
-  maxSizeMB: 2,
+  maxSizeMB: 1,
   allowedMimes: STRICT_IMAGE_MIME_TYPES,
 });
-const uploadCategoryImage = createUploader('categories', { maxSizeMB: 3 });
+const uploadCategoryImage = createUploader('categories', { maxSizeMB: 1 });
 const uploadPromotionImage = createUploader('promotions', {
-  maxSizeMB: 3,
+  maxSizeMB: 1,
   allowedMimes: STRICT_IMAGE_MIME_TYPES,
 });
 const uploadCustomRequestImages = createUploader('custom-requests', {
-  maxSizeMB: 3,
+  maxSizeMB: 1,
   allowedMimes: STRICT_IMAGE_MIME_TYPES,
 });
 

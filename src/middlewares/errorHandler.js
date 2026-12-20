@@ -35,7 +35,7 @@ const errorHandler = (err, _req, res, _next) => {
   if (err instanceof multer.MulterError) {
     let message = `Kesalahan upload file: ${err.message}`;
     if (err.code === 'LIMIT_FILE_SIZE') {
-      message = 'Ukuran file terlalu besar. Maksimal ukuran file adalah 5MB.';
+      message = 'Ukuran file terlalu besar. Maksimal ukuran file adalah 1MB per foto.';
     } else if (err.code === 'LIMIT_UNEXPECTED_FILE') {
       message = 'Jumlah atau nama field file upload tidak sesuai.';
     }
