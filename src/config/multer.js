@@ -22,8 +22,15 @@ ensureDirectoryExists(UPLOADS_ROOT);
 ensureDirectoryExists(path.join(UPLOADS_ROOT, 'products'));
 ensureDirectoryExists(path.join(UPLOADS_ROOT, 'avatars'));
 ensureDirectoryExists(path.join(UPLOADS_ROOT, 'categories'));
+ensureDirectoryExists(path.join(UPLOADS_ROOT, 'promotions'));
+ensureDirectoryExists(path.join(UPLOADS_ROOT, 'custom-requests'));
 
-const createUploader = (subfolder = 'products') => {
+const STRICT_IMAGE_MIME_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+
+const createUploader = (
+  subfolder = 'products',
+  { maxSizeMB = 5, allowedMimes = ALLOWED_MIME_TYPES } = {}
+) => {
   const destinationDir = path.join(UPLOADS_ROOT, subfolder);
   ensureDirectoryExists(destinationDir);
 
@@ -41,13 +48,13 @@ const createUploader = (subfolder = 'products') => {
   });
 
   const fileFilter = (_req, file, cb) => {
-    if (ALLOWED_MIME_TYPES.includes(file.mimetype)) {
+    if (allowedMimes.includes(file.mimetype)) {
       cb(null, true);
     } else {
       cb(
         new ApiError(
           400,
-          'Format file tidak didukung. Gunakan gambar berformat JPG, PNG, WEBP, atau GIF.'
+          'Format file tidak didukung. Gunakan gambar berformat JPG, PNG, atau WEBP.'
         ),
         false
       );
@@ -58,14 +65,25 @@ const createUploader = (subfolder = 'products') => {
     storage,
     fileFilter,
     limits: {
-      fileSize: 5 * 1024 * 1024, // Maksimal 5MB per file
+      fileSize: maxSizeMB * 1024 * 1024,
     },
   });
 };
 
-const uploadProductImages = createUploader('products');
-const uploadAvatarImage = createUploader('avatars');
-const uploadCategoryImage = createUploader('categories');
+const uploadProductImages = createUploader('products', { maxSizeMB: 5 });
+const uploadAvatarImage = createUploader('avatars', {
+  maxSizeMB: 2,
+  allowedMimes: STRICT_IMAGE_MIME_TYPES,
+});
+const uploadCategoryImage = createUploader('categories', { maxSizeMB: 3 });
+const uploadPromotionImage = createUploader('promotions', {
+  maxSizeMB: 3,
+  allowedMimes: STRICT_IMAGE_MIME_TYPES,
+});
+const uploadCustomRequestImages = createUploader('custom-requests', {
+  maxSizeMB: 3,
+  allowedMimes: STRICT_IMAGE_MIME_TYPES,
+});
 
 module.exports = {
   UPLOADS_ROOT,
@@ -73,4 +91,6 @@ module.exports = {
   uploadProductImages,
   uploadAvatarImage,
   uploadCategoryImage,
+  uploadPromotionImage,
+  uploadCustomRequestImages,
 };

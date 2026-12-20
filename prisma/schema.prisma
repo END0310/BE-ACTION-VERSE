@@ -27,14 +27,16 @@ model User {
   password_hash String
   phone         String?
   avatar_url    String?    @db.VarChar(500)
+  fcm_token     String?    @db.VarChar(500)
   role          Role       @default(CUSTOMER)
   created_at    DateTime   @default(now())
   updated_at    DateTime   @updatedAt
 
-  wishlists     Wishlist[]
-  cart_items    CartItem[]
-  addresses     Address[]
-  orders        Order[]
+  wishlists       Wishlist[]
+  cart_items      CartItem[]
+  addresses       Address[]
+  orders          Order[]
+  custom_requests CustomRequest[]
 
   @@map("users")
 }
@@ -192,4 +194,59 @@ model OrderItem {
   @@index([product_id])
   @@index([variant_id])
   @@map("order_items")
+}
+
+model Promotion {
+  id           Int       @id @default(autoincrement())
+  title        String    @db.VarChar(120)
+  subtitle     String?   @db.VarChar(255)
+  image_url    String?   @db.VarChar(500)
+  action_type  String    @default("CATALOG") @db.VarChar(30)
+  action_value String?   @db.VarChar(100)
+  is_active    Boolean   @default(true)
+  push_sent    Boolean   @default(false)
+  start_date   DateTime?
+  end_date     DateTime?
+  sort_order   Int       @default(0)
+  created_at   DateTime  @default(now())
+  updated_at   DateTime  @updatedAt
+
+  @@index([is_active, sort_order])
+  @@map("promotions")
+}
+
+model CustomRequest {
+  id              Int                  @id @default(autoincrement())
+  request_number  String               @unique @db.VarChar(40)
+  user_id         Int
+  title           String               @db.VarChar(150)
+  category_name   String               @db.VarChar(50)
+  scale_size      String               @db.VarChar(50)
+  finish_type     String               @default("FULL_COLOR") @db.VarChar(40)
+  budget_estimate Int?
+  quoted_price    Int?
+  description     String               @db.Text
+  status          String               @default("SUBMITTED") @db.VarChar(30)
+  admin_note      String?              @db.Text
+  created_at      DateTime             @default(now())
+  updated_at      DateTime             @updatedAt
+
+  user            User                 @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  images          CustomRequestImage[]
+
+  @@index([user_id])
+  @@index([status])
+  @@map("custom_requests")
+}
+
+model CustomRequestImage {
+  id                Int           @id @default(autoincrement())
+  custom_request_id Int
+  image_url         String        @db.VarChar(500)
+  sort_order        Int           @default(0)
+
+  custom_request    CustomRequest @relation(fields: [custom_request_id], references: [id], onDelete: Cascade)
+
+  @@index([custom_request_id])
+  @@map("custom_request_images")
 }

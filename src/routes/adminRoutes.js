@@ -1,9 +1,24 @@
 const express = require('express');
 const adminController = require('../controllers/adminController');
+const promotionController = require('../controllers/promotionController');
+const customRequestController = require('../controllers/customRequestController');
 const authMiddleware = require('../middlewares/authMiddleware');
 const { requireAdmin } = require('../middlewares/roleMiddleware');
 const validate = require('../middlewares/validateMiddleware');
-const { uploadProductImages, uploadCategoryImage } = require('../config/multer');
+const {
+  uploadProductImages,
+  uploadCategoryImage,
+  uploadPromotionImage,
+} = require('../config/multer');
+const {
+  createPromotionSchema,
+  updatePromotionSchema,
+  promotionIdParamSchema,
+} = require('../validators/promotionValidator');
+const {
+  customRequestListQuerySchema,
+  adminUpdateCustomRequestSchema,
+} = require('../validators/customRequestValidator');
 const {
   adminProductsQuerySchema,
   createProductSchema,
@@ -76,5 +91,42 @@ router.patch(
 
 // Manajemen Pelanggan (Customers)
 router.get('/customers', validate(adminCustomersQuerySchema), adminController.getCustomers);
+
+// Manajemen Promo & Banner Dinamis (F-02)
+router.get('/promotions', promotionController.getAdminPromotions);
+router.post(
+  '/promotions',
+  uploadPromotionImage.single('image'),
+  validate(createPromotionSchema),
+  promotionController.createPromotion
+);
+router.put(
+  '/promotions/:id',
+  uploadPromotionImage.single('image'),
+  validate(updatePromotionSchema),
+  promotionController.updatePromotion
+);
+router.post(
+  '/promotions/:id/push',
+  validate(promotionIdParamSchema),
+  promotionController.pushPromotion
+);
+router.delete(
+  '/promotions/:id',
+  validate(promotionIdParamSchema),
+  promotionController.deletePromotion
+);
+
+// Manajemen Request Custom Action Figure (F-03)
+router.get(
+  '/custom-requests',
+  validate(customRequestListQuerySchema),
+  customRequestController.getAdminCustomRequests
+);
+router.patch(
+  '/custom-requests/:id',
+  validate(adminUpdateCustomRequestSchema),
+  customRequestController.adminUpdateCustomRequest
+);
 
 module.exports = router;

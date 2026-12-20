@@ -1,4 +1,5 @@
 const fs = require('fs');
+const path = require('path');
 const cloudinary = require('cloudinary').v2;
 const env = require('./env');
 
@@ -16,8 +17,51 @@ const removeLocalFileSafely = async (filePath) => {
   }
 };
 
+const extractCloudinaryPublicId = (url) => {
+  if (!url || !url.includes('res.cloudinary.com')) return null;
+  try {
+    const parsed = new URL(url);
+    const parts = parsed.pathname.split('/upload/');
+    if (parts.length < 2) return null;
+    const afterUpload = parts[1].replace(/^v\d+\//, '');
+    return afterUpload.replace(/\.[^/.]+$/, '');
+  } catch (_err) {
+    return null;
+  }
+};
+
+/**
+ * Menghapus file yang sebelumnya diunggah ke Cloudinary atau fallback lokal /uploads.
+ * Tidak melempar error jika file eksternal atau sudah terhapus.
+ */
+const deleteUploadedFile = async (fileUrl) => {
+  if (!fileUrl || typeof fileUrl !== 'string') return;
+
+  if (env.isCloudinaryConfigured && fileUrl.includes('res.cloudinary.com')) {
+    const publicId = extractCloudinaryPublicId(fileUrl);
+    if (publicId) {
+      try {
+        await cloudinary.uploader.destroy(publicId, { resource_type: 'image' });
+      } catch (_err) {
+        // Abaikan error hapus file lama di Cloudinary
+      }
+    }
+    return;
+  }
+
+  const uploadsMarker = '/uploads/';
+  const idx = fileUrl.indexOf(uploadsMarker);
+  if (idx !== -1) {
+    const relativePath = fileUrl.slice(idx + uploadsMarker.length);
+    const fullPath = path.resolve(process.cwd(), 'uploads', relativePath);
+    if (fullPath.startsWith(path.resolve(process.cwd(), 'uploads'))) {
+      await removeLocalFileSafely(fullPath);
+    }
+  }
+};
+
 const buildLocalStaticUrl = (req, subfolder, filename) => {
-  const protocol = req.protocol || 'http';
+  const protocol = req.headers?.['x-forwarded-proto']?.split(',')[0]?.trim() || req.protocol || 'http';
   const host = req.get ? req.get('host') : `localhost:${env.port}`;
   return `${protocol}://${host}/uploads/${subfolder}/${filename}`;
 };
@@ -52,4 +96,5 @@ module.exports = {
   isCloudinaryConfigured: env.isCloudinaryConfigured,
   resolveUploadedFileUrl,
   removeLocalFileSafely,
+  deleteUploadedFile,
 };

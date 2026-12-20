@@ -57,7 +57,24 @@ const changePasswordSchema = {
   ),
 };
 
+const fcmTokenSchema = {
+  body: z.preprocess(
+    (raw = {}) => ({
+      fcmToken: raw.fcmToken ?? raw.fcm_token ?? null,
+    }),
+    z.object({
+      fcmToken: z
+        .string()
+        .trim()
+        .max(500, 'FCM token terlalu panjang.')
+        .nullable()
+        .optional(),
+    })
+  ),
+};
+
 module.exports = {
   updateProfileSchema,
   changePasswordSchema,
+  fcmTokenSchema,
 };

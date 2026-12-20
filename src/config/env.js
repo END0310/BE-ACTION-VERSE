@@ -25,6 +25,7 @@ const env = {
   cloudinaryUrl,
   isCloudinaryConfigured: cloudinaryUrl.startsWith('cloudinary://'),
   googleClientId: (process.env.GOOGLE_CLIENT_ID || '').trim(),
+  firebaseServiceAccountJson: (process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '').trim(),
   shippingFlatRate: 25000,
   lowStockThreshold: 3,
   allowedPaymentMethods: [

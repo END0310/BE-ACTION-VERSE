@@ -2,6 +2,7 @@ const bcrypt = require('bcrypt');
 const prisma = require('../config/prisma');
 const ApiError = require('../utils/ApiError');
 const { sanitizeUser } = require('../utils/helpers');
+const { deleteUploadedFile } = require('../config/cloudinary');
 
 const updateProfile = async (userId, payload) => {
   const user = await prisma.user.findUnique({
@@ -74,7 +75,73 @@ const updatePassword = async (userId, { oldPassword, newPassword }) => {
   return true;
 };
 
+const updateAvatar = async (userId, newAvatarUrl) => {
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) {
+    throw new ApiError(404, 'Pengguna tidak ditemukan.');
+  }
+
+  const oldAvatarUrl = user.avatar_url;
+
+  const updatedUser = await prisma.user.update({
+    where: { id: userId },
+    data: { avatar_url: newAvatarUrl },
+  });
+
+  if (oldAvatarUrl && oldAvatarUrl !== newAvatarUrl) {
+    await deleteUploadedFile(oldAvatarUrl);
+  }
+
+  return {
+    avatarUrl: updatedUser.avatar_url,
+    user: sanitizeUser(updatedUser),
+  };
+};
+
+const deleteAvatar = async (userId) => {
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) {
+    throw new ApiError(404, 'Pengguna tidak ditemukan.');
+  }
+
+  const oldAvatarUrl = user.avatar_url;
+
+  const updatedUser = await prisma.user.update({
+    where: { id: userId },
+    data: { avatar_url: null },
+  });
+
+  if (oldAvatarUrl) {
+    await deleteUploadedFile(oldAvatarUrl);
+  }
+
+  return {
+    avatarUrl: null,
+    user: sanitizeUser(updatedUser),
+  };
+};
+
+const updateFcmToken = async (userId, fcmToken) => {
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) {
+    throw new ApiError(404, 'Pengguna tidak ditemukan.');
+  }
+
+  const cleanToken =
+    typeof fcmToken === 'string' && fcmToken.trim().length > 0 ? fcmToken.trim() : null;
+
+  await prisma.user.update({
+    where: { id: userId },
+    data: { fcm_token: cleanToken },
+  });
+
+  return { registered: Boolean(cleanToken) };
+};
+
 module.exports = {
   updateProfile,
   updatePassword,
+  updateAvatar,
+  deleteAvatar,
+  updateFcmToken,
 };

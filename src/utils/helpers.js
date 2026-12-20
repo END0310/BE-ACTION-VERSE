@@ -6,8 +6,11 @@ const env = require('../config/env');
 const sanitizeUser = (user) => {
   if (!user) return null;
   // eslint-disable-next-line no-unused-vars
-  const { password_hash, ...safeUser } = user;
-  return safeUser;
+  const { password_hash, fcm_token, ...safeUser } = user;
+  return {
+    ...safeUser,
+    avatarUrl: safeUser.avatar_url ?? null,
+  };
 };
 
 /**

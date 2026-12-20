@@ -3,7 +3,11 @@ const profileController = require('../controllers/profileController');
 const authMiddleware = require('../middlewares/authMiddleware');
 const validate = require('../middlewares/validateMiddleware');
 const { uploadAvatarImage } = require('../config/multer');
-const { updateProfileSchema, changePasswordSchema } = require('../validators/profileValidator');
+const {
+  updateProfileSchema,
+  changePasswordSchema,
+  fcmTokenSchema,
+} = require('../validators/profileValidator');
 
 const router = express.Router();
 
@@ -17,5 +21,15 @@ router.put(
 );
 
 router.put('/password', validate(changePasswordSchema), profileController.changePassword);
+
+router.post(
+  '/avatar',
+  uploadAvatarImage.single('avatar'),
+  profileController.uploadAvatar
+);
+
+router.delete('/avatar', profileController.deleteAvatar);
+
+router.post('/fcm-token', validate(fcmTokenSchema), profileController.updateFcmToken);
 
 module.exports = router;
