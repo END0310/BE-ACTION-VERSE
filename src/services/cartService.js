@@ -22,6 +22,8 @@ const formatCartResponse = (cartItems) => {
       subtotal: itemSubtotal,
       available_stock: availableStock,
       is_out_of_stock: isOutOfStock,
+      image_url: primaryImg ? primaryImg.image_url : null,
+      primary_image: primaryImg ? primaryImg.image_url : null,
       product: {
         id: item.product.id,
         sku: item.product.sku,

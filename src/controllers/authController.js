@@ -20,6 +20,15 @@ const login = asyncHandler(async (req, res) => {
   });
 });
 
+const googleLogin = asyncHandler(async (req, res) => {
+  const result = await authService.loginWithGoogle(req.body);
+  return sendSuccess(res, {
+    statusCode: 200,
+    message: 'Login dengan Google berhasil.',
+    data: result,
+  });
+});
+
 const logout = asyncHandler(async (_req, res) => {
   return sendSuccess(res, {
     statusCode: 200,
@@ -42,6 +51,7 @@ const me = asyncHandler(async (req, res) => {
 module.exports = {
   register,
   login,
+  googleLogin,
   logout,
   me,
 };

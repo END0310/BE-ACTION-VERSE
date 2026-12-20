@@ -38,7 +38,17 @@ const loginSchema = {
   }),
 };
 
+const googleLoginSchema = {
+  body: z.object({
+    idToken: z
+      .string({ required_error: 'idToken Google wajib diisi.' })
+      .trim()
+      .min(10, 'idToken Google tidak valid.'),
+  }),
+};
+
 module.exports = {
   registerSchema,
   loginSchema,
+  googleLoginSchema,
 };

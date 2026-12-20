@@ -223,7 +223,10 @@ const getDashboardStats = async () => {
 
   const topProducts = topProductGroupRaw.map((row) => {
     const prod = productEntityMap.get(row.product_id);
+    const sold = row._sum.quantity || 0;
+    const rev = row._sum.subtotal || 0;
     return {
+      id: row.product_id,
       product_id: row.product_id,
       sku: prod?.sku || null,
       name: prod?.name || 'Produk Dihapus',
@@ -231,8 +234,11 @@ const getDashboardStats = async () => {
       primary_image: prod?.primary_image || null,
       category: prod?.category?.name || null,
       base_price: prod?.base_price || 0,
-      total_sold: row._sum.quantity || 0,
-      total_revenue: row._sum.subtotal || 0,
+      total_sold: sold,
+      totalSold: sold,
+      soldCount: sold,
+      total_revenue: rev,
+      revenue: rev,
     };
   });
 

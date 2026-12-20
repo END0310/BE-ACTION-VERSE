@@ -24,9 +24,11 @@ const env = {
   corsOrigin: parseCorsOrigins(process.env.CORS_ORIGIN),
   cloudinaryUrl,
   isCloudinaryConfigured: cloudinaryUrl.startsWith('cloudinary://'),
+  googleClientId: (process.env.GOOGLE_CLIENT_ID || '').trim(),
   shippingFlatRate: 25000,
   lowStockThreshold: 3,
   allowedPaymentMethods: [
+    'COD',
     'QRIS',
     'Transfer Bank BCA',
     'Transfer Bank Mandiri',

@@ -1,5 +1,7 @@
+const crypto = require('crypto');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
+const { OAuth2Client } = require('google-auth-library');
 const prisma = require('../config/prisma');
 const env = require('../config/env');
 const ApiError = require('../utils/ApiError');
@@ -86,8 +88,69 @@ const getCurrentUser = async (userId) => {
   return sanitizeUser(user);
 };
 
+const loginWithGoogle = async ({ idToken }) => {
+  if (!env.googleClientId) {
+    throw new ApiError(
+      503,
+      'Login Google belum dikonfigurasi di server (GOOGLE_CLIENT_ID belum diisi).'
+    );
+  }
+
+  const googleClient = new OAuth2Client(env.googleClientId);
+  let payload;
+  try {
+    const ticket = await googleClient.verifyIdToken({
+      idToken,
+      audience: env.googleClientId,
+    });
+    payload = ticket.getPayload();
+  } catch (_err) {
+    throw new ApiError(401, 'Token Google tidak valid atau telah kedaluwarsa.');
+  }
+
+  if (!payload || !payload.email) {
+    throw new ApiError(400, 'Akun Google tidak menyertakan alamat email.');
+  }
+
+  if (payload.email_verified === false) {
+    throw new ApiError(401, 'Email akun Google belum terverifikasi.');
+  }
+
+  const normalizedEmail = payload.email.trim().toLowerCase();
+  let user = await prisma.user.findUnique({
+    where: { email: normalizedEmail },
+  });
+
+  if (!user) {
+    const randomPasswordHash = await bcrypt.hash(crypto.randomBytes(32).toString('hex'), 10);
+    user = await prisma.user.create({
+      data: {
+        name: payload.name || normalizedEmail.split('@')[0],
+        email: normalizedEmail,
+        password_hash: randomPasswordHash,
+        avatar_url: payload.picture || null,
+        role: 'CUSTOMER',
+      },
+    });
+  } else if (!user.avatar_url && payload.picture) {
+    user = await prisma.user.update({
+      where: { id: user.id },
+      data: { avatar_url: payload.picture },
+    });
+  }
+
+  const safeUser = sanitizeUser(user);
+  const token = signToken(safeUser);
+
+  return {
+    token,
+    user: safeUser,
+  };
+};
+
 module.exports = {
   registerCustomer,
   loginUser,
+  loginWithGoogle,
   getCurrentUser,
 };

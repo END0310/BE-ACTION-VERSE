@@ -48,6 +48,7 @@ const formatOrder = (order, includeUser = false) => {
       unit_price: item.unit_price,
       quantity: item.quantity,
       subtotal: item.subtotal,
+      image_url: primaryImg,
       primary_image: primaryImg,
       product_slug: item.product?.slug || null,
     };

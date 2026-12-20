@@ -2,6 +2,9 @@ const { z } = require('zod');
 const env = require('../config/env');
 
 const PAYMENT_ALIASES = {
+  cod: 'COD',
+  'cash on delivery': 'COD',
+  'bayar di tempat': 'COD',
   qris: 'QRIS',
   bca: 'Transfer Bank BCA',
   'transfer bank bca': 'Transfer Bank BCA',

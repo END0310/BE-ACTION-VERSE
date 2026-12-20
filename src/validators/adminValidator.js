@@ -64,7 +64,9 @@ const createProductSchema = {
       is_active: parseBooleanInput(emptyToUndefined(raw.is_active ?? raw.isActive)),
       stock: emptyToUndefined(raw.stock),
       variants: parseMaybeJson(emptyToUndefined(raw.variants)),
-      image_urls: parseImageUrlsInput(raw.image_urls ?? raw.imageUrls ?? raw.images),
+      image_urls: parseImageUrlsInput(
+        raw.image_urls ?? raw.imageUrls ?? raw.images ?? raw.imageUrl ?? raw.image_url
+      ),
     }),
     z.object({
       category_id: z.coerce
@@ -119,7 +121,9 @@ const updateProductSchema = {
         raw.variants !== undefined && raw.variants !== ''
           ? parseMaybeJson(raw.variants)
           : undefined,
-      image_urls: parseImageUrlsInput(raw.image_urls ?? raw.imageUrls ?? raw.images),
+      image_urls: parseImageUrlsInput(
+        raw.image_urls ?? raw.imageUrls ?? raw.images ?? raw.imageUrl ?? raw.image_url
+      ),
     }),
     z.object({
       category_id: z.coerce.number().int().positive().optional(),
